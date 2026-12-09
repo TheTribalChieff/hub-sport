@@ -18,7 +18,7 @@ jobs:
           import json, urllib.request, datetime as dt
           L = {"Ligue 1": "fra.1", "Premier League": "eng.1", "LaLiga": "esp.1", "Serie A": "ita.1", "Bundesliga": "ger.1"}
           C = {"Ligue des champions": "uefa.champions", **L}
-          FR = {"Barcelona": "FC Barcelone", "Atletico Madrid": "Atlético de Madrid", "Atlético Madrid": "Atlético de Madrid", "Sevilla": "Séville FC", "Valencia": "Valence", "Real Betis": "Real Betis", "Celta Vigo": "Celta Vigo", "Bayern Munich": "Bayern Munich", "Internazionale": "Inter Milan", "Inter Milan": "Inter Milan", "AC Milan": "AC Milan", "Napoli": "Naples", "AS Roma": "AS Roma", "Lazio": "Lazio", "Juventus": "Juventus", "Bologna": "Bologne", "Como": "Côme", "Venezia": "Venise", "Parma": "Parme", "Paris Saint-Germain": "Paris Saint-Germain", "Marseille": "Olympique de Marseille", "Lyon": "Olympique lyonnais", "Monaco": "AS Monaco", "Lille": "Lille OSC", "Lens": "RC Lens", "Nice": "OGC Nice", "Rennes": "Stade rennais", "Brest": "Stade brestois", "Strasbourg": "RC Strasbourg", "Nantes": "FC Nantes", "Toulouse": "Toulouse FC", "Auxerre": "AJ Auxerre", "Lorient": "FC Lorient", "Angers": "Angers SCO", "Le Havre": "Le Havre AC", "Paris FC": "Paris FC", "Borussia Dortmund": "Borussia Dortmund", "Bayer Leverkusen": "Bayer Leverkusen", "Eintracht Frankfurt": "Eintracht Francfort", "SC Freiburg": "SC Fribourg", "Werder Bremen": "Werder Brême", "Mainz": "Mayence", "FC Augsburg": "FC Augsbourg", "1. FC Köln": "FC Cologne", "Borussia Mönchengladbach": "Mönchengladbach", "Hamburg SV": "Hambourg SV", "Sporting CP": "Sporting CP", "Club Brugge": "Club Bruges", "Shakhtar Donetsk": "Chakhtar Donetsk", "AEK Athens": "AEK Athènes"}
+          FR = {"Barcelona": "FC Barcelone", "Atletico Madrid": "Atlético de Madrid", "Atlético Madrid": "Atlético de Madrid", "Sevilla": "Séville FC", "Valencia": "Valence", "Real Betis": "Real Betis", "Celta Vigo": "Celta Vigo", "Bayern Munich": "Bayern Munich", "Internazionale": "Inter Milan", "Inter Milan": "Inter Milan", "AC Milan": "AC Milan", "Napoli": "Naples", "AS Roma": "AS Roma", "Lazio": "Lazio", "Juventus": "Juventus", "Bologna": "Bologne", "Como": "Côme", "Venezia": "Venise", "Parma": "Parme", "Paris Saint-Germain": "Paris Saint-Germain", "Marseille": "Olympique de Marseille", "Lyon": "Olympique lyonnais", "Monaco": "AS Monaco", "Lille": "Lille OSC", "Lens": "RC Lens", "Nice": "OGC Nice", "Rennes": "Stade rennais", "Brest": "Stade brestois", "Strasbourg": "RC Strasbourg", "Nantes": "FC Nantes", "Toulouse": "Toulouse FC", "Auxerre": "AJ Auxerre", "Lorient": "FC Lorient", "Angers": "Angers SCO", "Le Havre": "Le Havre AC", "Paris FC": "Paris FC", "Borussia Dortmund": "Borussia Dortmund", "Bayer Leverkusen": "Bayer Leverkusen", "Eintracht Frankfurt": "Eintracht Francfort", "SC Freiburg": "SC Fribourg", "Werder Bremen": "Werder Brême", "Mainz": "Mayence", "FC Augsburg": "FC Augsbourg", "1. FC Köln": "FC Cologne", "Borussia Mönchengladbach": "Mönchengladbach", "Hamburg SV": "Hambourg SV", "Sporting CP": "Sporting CP", "Club Brugge": "Club Bruges", "Shakhtar Donetsk": "Chakhtar Donetsk", "Sabah FK": "Sabah", "Feyenoord Rotterdam": "Feyenoord", "Galatasaray": "Galatasaray", "Fenerbahce": "Fenerbahçe", "Bodo/Glimt": "Bodø/Glimt", "Slavia Prague": "Slavia Prague", "Club Brugge": "Club Bruges", "PSV Eindhoven": "PSV Eindhoven", "FC Porto": "FC Porto", "AEK Athens": "AEK Athènes"}
           fr = lambda n: FR.get(n, n)
           def get(u):
               with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "hub-sport"}), timeout=30) as r:
@@ -38,19 +38,22 @@ jobs:
                   if len(rows) >= 10: st[name] = [r[:5] for r in rows]; got = True
               except Exception as ex: print("classement", name, ex)
           now = dt.datetime.now(dt.timezone.utc)
-          rng = (now - dt.timedelta(days=2)).strftime("%Y%m%d") + "-" + (now + dt.timedelta(days=2)).strftime("%Y%m%d")
-          ms, ok = [], False
+          days = [(now + dt.timedelta(days=i)).strftime("%Y%m%d") for i in range(-2, 3)]
+          ms, ok, seen = [], False, set()
           for name, code in C.items():
-              try:
-                  j = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={rng}&limit=100")
-                  ok = True
-                  for ev in j.get("events", []):
-                      c = ev["competitions"][0]; t = {x["homeAway"]: x for x in c["competitors"]}
-                      state = ev["status"]["type"]["state"]
-                      num = lambda x: int(x["score"]) if state != "pre" and str(x.get("score", "")).isdigit() else None
-                      ms.append({"comp": name, "start": ev["date"], "home": fr(t["home"]["team"]["displayName"]), "away": fr(t["away"]["team"]["displayName"]),
-                                 "hs": num(t["home"]), "as": num(t["away"]), "status": {"pre": "scheduled", "in": "live"}.get(state, "final")})
-              except Exception as ex: print("matchs", name, ex)
+              for day in days:
+                  try:
+                      j = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={day}")
+                      ok = True
+                      for ev in j.get("events", []):
+                          if ev.get("id") in seen: continue
+                          seen.add(ev.get("id"))
+                          c = ev["competitions"][0]; t = {x["homeAway"]: x for x in c["competitors"]}
+                          state = ev["status"]["type"]["state"]
+                          num = lambda x: int(x["score"]) if state != "pre" and str(x.get("score", "")).isdigit() else None
+                          ms.append({"comp": name, "start": ev["date"], "home": fr(t["home"]["team"]["displayName"]), "away": fr(t["away"]["team"]["displayName"]),
+                                     "hs": num(t["home"]), "as": num(t["away"]), "status": {"pre": "scheduled", "in": "live"}.get(state, "final")})
+                  except Exception as ex: print("matchs", name, day, ex)
           if ok and ms:
               got = True
               ms.sort(key=lambda m: m["start"])
