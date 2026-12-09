@@ -1,0 +1,70 @@
+name: Actualiser les scores
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: actualiser
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Classements et matchs du moment
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime as dt
+          L = {"Ligue 1": "fra.1", "Premier League": "eng.1", "LaLiga": "esp.1", "Serie A": "ita.1", "Bundesliga": "ger.1"}
+          C = {"Ligue des champions": "uefa.champions", **L}
+          FR = {"Barcelona": "FC Barcelone", "Atletico Madrid": "Atlético de Madrid", "Atlético Madrid": "Atlético de Madrid", "Sevilla": "Séville FC", "Valencia": "Valence", "Real Betis": "Real Betis", "Celta Vigo": "Celta Vigo", "Bayern Munich": "Bayern Munich", "Internazionale": "Inter Milan", "Inter Milan": "Inter Milan", "AC Milan": "AC Milan", "Napoli": "Naples", "AS Roma": "AS Roma", "Lazio": "Lazio", "Juventus": "Juventus", "Bologna": "Bologne", "Como": "Côme", "Venezia": "Venise", "Parma": "Parme", "Paris Saint-Germain": "Paris Saint-Germain", "Marseille": "Olympique de Marseille", "Lyon": "Olympique lyonnais", "Monaco": "AS Monaco", "Lille": "Lille OSC", "Lens": "RC Lens", "Nice": "OGC Nice", "Rennes": "Stade rennais", "Brest": "Stade brestois", "Strasbourg": "RC Strasbourg", "Nantes": "FC Nantes", "Toulouse": "Toulouse FC", "Auxerre": "AJ Auxerre", "Lorient": "FC Lorient", "Angers": "Angers SCO", "Le Havre": "Le Havre AC", "Paris FC": "Paris FC", "Borussia Dortmund": "Borussia Dortmund", "Bayer Leverkusen": "Bayer Leverkusen", "Eintracht Frankfurt": "Eintracht Francfort", "SC Freiburg": "SC Fribourg", "Werder Bremen": "Werder Brême", "Mainz": "Mayence", "FC Augsburg": "FC Augsbourg", "1. FC Köln": "FC Cologne", "Borussia Mönchengladbach": "Mönchengladbach", "Hamburg SV": "Hambourg SV", "Sporting CP": "Sporting CP", "Club Brugge": "Club Bruges", "Shakhtar Donetsk": "Chakhtar Donetsk", "AEK Athens": "AEK Athènes"}
+          fr = lambda n: FR.get(n, n)
+          def get(u):
+              with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "hub-sport"}), timeout=30) as r:
+                  return json.load(r)
+          d = json.load(open("data.json", encoding="utf-8"))
+          live = d.get("live", {})
+          st = live.get("standings", {})
+          got = False
+          for name, code in L.items():
+              try:
+                  j = get(f"https://site.api.espn.com/apis/v2/sports/soccer/{code}/standings")
+                  rows = []
+                  for e in j["children"][0]["standings"]["entries"]:
+                      s = {x["name"]: x.get("value") for x in e["stats"]}
+                      rows.append([fr(e["team"]["displayName"]), int(s.get("points", 0)), int(s.get("wins", 0)), int(s.get("ties", 0)), int(s.get("losses", 0)), int(s.get("rank", 99))])
+                  rows.sort(key=lambda r: (r[5], -r[1]))
+                  if len(rows) >= 10: st[name] = [r[:5] for r in rows]; got = True
+              except Exception as ex: print("classement", name, ex)
+          now = dt.datetime.now(dt.timezone.utc)
+          rng = (now - dt.timedelta(days=2)).strftime("%Y%m%d") + "-" + (now + dt.timedelta(days=2)).strftime("%Y%m%d")
+          ms, ok = [], False
+          for name, code in C.items():
+              try:
+                  j = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={rng}&limit=100")
+                  ok = True
+                  for ev in j.get("events", []):
+                      c = ev["competitions"][0]; t = {x["homeAway"]: x for x in c["competitors"]}
+                      state = ev["status"]["type"]["state"]
+                      num = lambda x: int(x["score"]) if state != "pre" and str(x.get("score", "")).isdigit() else None
+                      ms.append({"comp": name, "start": ev["date"], "home": fr(t["home"]["team"]["displayName"]), "away": fr(t["away"]["team"]["displayName"]),
+                                 "hs": num(t["home"]), "as": num(t["away"]), "status": {"pre": "scheduled", "in": "live"}.get(state, "final")})
+              except Exception as ex: print("matchs", name, ex)
+          if ok and ms:
+              got = True
+              ms.sort(key=lambda m: m["start"])
+              cut = [m for m in ms if m["comp"] == "Ligue des champions"] + [m for m in ms if m["comp"] != "Ligue des champions"]
+              live["matches"] = sorted(cut[:40], key=lambda m: m["start"])
+          live["standings"] = st
+          if got: live["updatedAt"] = now.isoformat(timespec="minutes")
+          d["live"] = live
+          json.dump(d, open("data.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+          print("ok", {k: len(v) for k, v in st.items()}, len(live.get("matches", [])))
+          PY
+      - name: Enregistrer si quelque chose a changé
+        run: |
+          git config user.name "hub-sport-bot"
+          git config user.email "hub-sport-bot@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "Scores et classements à jour" && git push)
