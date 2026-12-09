@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hub Sport</title>
+<meta name="description" content="Toutes les stats du sport : buts, titres, palmarès, classements. Actualisé chaque jour.">
+<meta name="theme-color" content="#0c3a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hub Sport">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un journal sportif du matin, direct et chiffré. IDEA: le tableau d'affichage d'un stade.
+   PICTURE: la recherche, dont la réponse s'affiche en très grand chiffre comme au tableau.
+   COLOUR and TYPE: vert pelouse profond, blanc craie, rouge vif de score ; Barlow Condensed pour les chiffres.
+   LAYOUT: bandeau tableau d'affichage, puis direct, joueurs et palmarès en grilles qui se replient. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#08130f);--ink:light-dark(#0e1a15,#e8efe9);--mute:light-dark(#55645c,#9db0a5);--card:light-dark(#fff,#10201a);--line:light-dark(#dfe5e0,#1f3329);--pitch:#0c3a2b;--pitch2:#0f4a37;--chalk:#f3f7f2;--hot:#ff4d2e;--bar:light-dark(#0f4a37,#3fbf8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,42px);font-weight:800}h3{font-size:22px;font-weight:700}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:14px}
+button,input{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.scroll{overflow-x:auto}html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--pitch);color:var(--chalk);display:flex;gap:4px;align-items:center;padding:0 max(5vw,16px);overflow-x:auto;scrollbar-width:none}
+.nav b{font:800 22px "Barlow Condensed";margin-right:14px;white-space:nowrap}.nav b i{font-style:normal;color:var(--hot)}
+.nav a{flex:none;color:var(--chalk);text-decoration:none;font-weight:600;font-size:15px;padding:14px 10px;opacity:.82}.nav a:hover{opacity:1;text-decoration:underline}
+</style>
+<nav class="nav" aria-label="Sections">
+  <b>HUB<i>·</i>SPORT</b>
+  <a href="#recherche">Recherche</a><a href="#direct">Direct</a><a href="#joueurs">Joueurs</a><a href="#foot">Palmarès foot</a><a href="#f1">F1</a><a href="#velo">Vélo</a><a href="#tennis">Tennis</a><a href="#autres">Autres sports</a>
+</nav>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 80% 0%,var(--pitch2),var(--pitch) 60%);color:var(--chalk);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.035) 80px 160px);pointer-events:none}
+.hero .wrap{position:relative}
+.hero h1{font-size:clamp(36px,6vw,58px);font-weight:800;max-width:15ch}
+.hero p.lead{max-width:60ch;opacity:.85;margin:12px 0 22px}
+.sbox{display:flex;gap:8px;background:#fff;border-radius:14px;padding:6px;max-width:760px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.sbox input{flex:1;border:0;outline:0;font-size:19px;padding:10px 12px;color:#0e1a15;background:transparent;min-height:44px}
+.sbox button{border:0;background:var(--hot);color:#fff;font-weight:700;border-radius:10px;padding:0 18px;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:var(--chalk);border-radius:99px;padding:8px 14px;font-size:15px;min-height:40px}
+.chips button:hover{background:rgba(255,255,255,.18)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin-top:26px}
+.tile{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.tile .num{font-size:clamp(52px,7vw,76px);font-weight:800;color:#fff;letter-spacing:.5px}
+.tile .num small{font-size:.4em;color:var(--hot);margin-left:6px}
+.tile .who{font-weight:600;font-size:18px}.tile .what{opacity:.8;font-size:15px}
+.tile .yrs{font-size:13px;opacity:.7;line-height:1.4}
+.tile.player{grid-column:1/-1;background:rgba(0,0,0,.35)}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin-top:6px;font-size:15px}
+.prow span:nth-child(odd){opacity:.7}
+.empty{opacity:.8;margin-top:22px}
+.badge{align-self:flex-start;font-size:12px;font-weight:600;background:var(--hot);color:#fff;border-radius:99px;padding:3px 10px}
+.aibtn{align-self:flex-start;margin-top:8px;border:0;background:var(--hot);color:#fff;font-weight:700;border-radius:10px;padding:0 18px;min-height:44px}
+.fresh{display:inline-flex;align-items:center;gap:8px;font-size:14px;opacity:.85;margin-top:18px}
+.dot{width:9px;height:9px;border-radius:50%;background:#46d68c;box-shadow:0 0 0 4px rgba(70,214,140,.2)}
+</style>
+<header class="band hero" id="recherche">
+  <div class="wrap">
+    <h1>Toutes les stats du sport, à la demande</h1>
+    <p class="lead">Tape un joueur, un club, un pays, un pilote ou un coureur : le nombre de titres, de buts et les années s'affichent tout de suite.</p>
+    <form class="sbox" id="sform" role="search">
+      <input id="q" type="search" autocomplete="off" placeholder="Messi, Real Madrid, Espagne, Hamilton, Pogačar…" aria-label="Rechercher une statistique">
+      <button type="submit">Chercher</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="board" id="results" aria-live="polite"></div>
+    <div class="fresh"><span class="dot"></span><span id="fresh">Chargement des données…</span></div>
+    <div><button type="button" class="install" id="install">Installer l'appli sur cet appareil</button></div>
+  </div>
+</header>
+
+<style>
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.match:first-of-type{border-top:0}
+.match .t{font-weight:600}.match .t:last-child{text-align:right}
+.score{font:800 24px "Barlow Condensed";background:var(--pitch);color:#fff;border-radius:8px;padding:4px 10px;min-width:70px;text-align:center;white-space:nowrap}
+.score.soon{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:17px;font-weight:700}
+.day{font:700 15px Barlow;color:var(--mute);margin:14px 0 2px;text-transform:capitalize}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:8px 14px;min-height:40px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:light-dark(#eef6f1,#143024)}
+</style>
+<section class="band" id="direct">
+  <div class="wrap">
+    <div class="sec-h"><h2>En direct des championnats</h2><span class="mute small" id="liveAt"></span></div>
+    <div class="grid2">
+      <div class="card"><h3>Derniers résultats et prochains matchs</h3><div id="matches"></div></div>
+      <div class="card"><h3 style="margin-bottom:10px">Classements</h3><div class="tabs" id="ltabs"></div><div class="scroll"><table id="table"></table></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.pl .num{font-size:60px;font-weight:800;color:var(--pitch2)}
+:root:not([data-theme=light]) .pl .num{color:light-dark(var(--pitch2),#5fe0a5)}
+.pl .meta{color:var(--mute);font-size:14px}
+.pl dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 8px;font-size:15px}
+.pl dt{color:var(--mute)}.pl dd{margin:0;font-weight:600}
+</style>
+<section class="band" id="joueurs" style="background:light-dark(#eef2ee,#0c1a14)">
+  <div class="wrap">
+    <div class="sec-h"><h2>Les compteurs des stars</h2><span class="mute small" id="plAt"></span></div>
+    <div class="players" id="players"></div>
+  </div>
+</section>
+
+<style>
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.bars{display:grid;gap:7px;margin:12px 0}
+.brow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 2.2em;align-items:center;gap:10px;font-size:15px}
+.brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .tr{height:14px;background:light-dark(#e7ece8,#1a2c24);border-radius:4px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.brow b{font:800 20px "Barlow Condensed";text-align:right}
+.last{font-size:14px;color:var(--mute)}.last strong{color:var(--ink)}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;color:var(--hot);min-height:32px;display:flex;align-items:center}
+details .scroll{max-height:380px;overflow-y:auto;margin-top:8px}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<section class="band" id="foot"><div class="wrap"><div class="sec-h"><h2>Palmarès du football</h2></div><div class="pal" id="pal-foot"></div></div></section>
+<section class="band" id="f1" style="background:light-dark(#eef2ee,#0c1a14)"><div class="wrap"><div class="sec-h"><h2>Formule 1</h2></div><div class="pal" id="pal-f1"></div></div></section>
+<section class="band" id="velo"><div class="wrap"><div class="sec-h"><h2>Cyclisme</h2></div><div class="pal" id="pal-velo"></div></div></section>
+<section class="band" id="tennis" style="background:light-dark(#eef2ee,#0c1a14)"><div class="wrap"><div class="sec-h"><h2>Tennis</h2></div><div class="pal" id="pal-tennis"></div></div></section>
+<section class="band" id="autres"><div class="wrap"><div class="sec-h"><h2>Basket, football américain, rugby</h2></div><div class="pal" id="pal-autres"></div></div></section>
+
+<style>
+footer{padding:22px max(5vw,16px);font-size:14px;color:var(--mute)}
+footer a{color:inherit}
+.install{display:none;margin-top:14px;border:1px solid rgba(255,255,255,.4);background:transparent;color:var(--chalk);border-radius:10px;padding:0 16px;min-height:44px;font-weight:600}
+.tile a{color:#fff;font-weight:600}
+</style>
+<footer>Données compilées depuis les sources officielles et la presse sportive, actualisées automatiquement chaque matin. Fiches des autres sportifs : <a href="https://fr.wikipedia.org" rel="noopener">Wikipédia</a> et <a href="https://www.wikidata.org" rel="noopener">Wikidata</a>. Les compteurs de buts varient légèrement selon les sources.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const fmtDT=(iso,o)=>{try{return new Date(iso).toLocaleString('fr-FR',o)}catch(e){return ''}};
+let BASE=null,D=null,OV={live:null,players:null,additions:null},league=null;
+
+function merge(){
+  if(!BASE)return;
+  D=JSON.parse(JSON.stringify(BASE));
+  const p=OV.players;if(p&&Array.isArray(p.players)&&p.players.length){D.players=p.players;D.playersAt=p.updatedAt}
+  const l=OV.live;if(l&&l.standings){D.live=l}
+  const a=OV.additions;
+  if(a){
+    for(const x of a.rows||[]){const L=D.lists[x.list];if(L&&Array.isArray(x.row)&&!L.rows.some(r=>String(r[0])===String(x.row[0])))L.rows.push(x.row)}
+    for(const t of a.tallies||[]){const T=D.tallies[t.tally];if(!T)continue;const r=T.rows.find(r=>norm(r[0])===norm(t.name));if(r){r[1]=t.n;r[2]=t.last}else T.rows.push([t.name,t.n,t.last])}
+  }
+  for(const T of Object.values(D.tallies))T.rows.sort((x,y)=>y[1]-x[1]);
+  renderAll();
+}
+
+function counts(L,col){const m=new Map();for(const r of L.rows){const k=r[col];if(!k||k==='—'||String(k).startsWith('('))continue;if(!m.has(k))m.set(k,[]);m.get(k).push(r[0])}return [...m.entries()].map(([k,y])=>({name:k,n:y.length,years:y})).sort((a,b)=>b.n-a.n||String(b.years.at(-1)).localeCompare(String(a.years.at(-1))))}
+
+/* ---------- recherche ---------- */
+function search(raw){
+  let q=norm(raw);if(!q)return null;
+  if(D.aliases[q])q=norm(D.aliases[q]);
+  const hit=n=>{const s=norm(n);return s===q||s.split(' ').some(w=>w===q)||(q.length>=4&&s.includes(q))};
+  const out=[];
+  for(const p of D.players)if(hit(p.name))out.push({type:'player',p,score:100});
+  for(const L of Object.values(D.lists))for(const c of L.count||[])for(const e of counts(L,c))if(hit(e.name))
+    out.push({who:e.name,num:e.n,what:(L.labels&&L.labels[c])||L.unit,ctx:L.title,years:e.years.join(', '),score:e.n+(norm(e.name)===q?50:0)});
+  for(const T of Object.values(D.tallies))for(const r of T.rows)if(hit(r[0]))
+    out.push({who:r[0],num:r[1],what:T.unit,ctx:T.title,years:'Dernier titre : '+r[2],score:r[1]+(norm(r[0])===q?50:0)});
+  for(const [lg,rows] of Object.entries(D.live.standings||{}))rows.forEach((r,i)=>{if(hit(r[0]))out.push({who:r[0],num:i+1,suf:i?'e':'er',what:'au classement de '+lg,ctx:'Saison en cours',years:r[1]+' pts · '+r[2]+' V · '+r[3]+' N · '+r[4]+' D',score:1})});
+  return out.sort((a,b)=>b.score-a.score).slice(0,12);
+}
+function tileHTML(x){
+  if(x.type==='player'){const p=x.p;return `<div class="tile player"><div class="num">${esc(p.big)}</div><div class="who">${esc(p.name)} <span style="opacity:.7;font-weight:500">· ${esc(p.club)}</span></div><div class="what">${esc(p.label)} (${esc(p.asOf)})</div><div class="prow">${(p.stats||[]).map(s=>`<span>${esc(s[0])}</span><span>${esc(s[1])}</span>`).join('')}</div></div>`}
+  return `<div class="tile"><div class="num">${esc(x.num)}${x.suf?`<small>${esc(x.suf)}</small>`:''}</div><div class="who">${esc(x.who)}</div><div class="what">${esc(x.what)} · ${esc(x.ctx)}</div><div class="yrs">${esc(x.years)}</div></div>`;
+}
+function spotlight(){
+  const pick=(k,name,col=1)=>{const L=D.lists[k];const e=counts(L,col).find(e=>e.name===name);return e?{who:e.name,num:e.n,what:L.unit,ctx:L.title,years:e.years.join(', ')}:null};
+  const last=k=>{const L=D.lists[k];const r=[...L.rows].sort((a,b)=>String(b[0]).localeCompare(String(a[0])))[0];return r};
+  const wc=last('wc'),tour=last('tour'),f1=last('f1'),ucl=last('ucl');
+  const m=D.players[0];
+  return [m&&{type:'player',p:m},pick('ucl','Real Madrid'),pick('wc',wc[1]),pick('f1','Lewis Hamilton'),pick('tour',tour[1]),
+    {who:f1[1],num:f1[0],what:'champion du monde de F1 en titre',ctx:f1[2],years:''},{who:ucl[1],num:ucl[0],what:'vainqueur de la dernière Ligue des champions',ctx:'Football',years:''}].filter(Boolean);
+}
+/* fiche Wikipédia + Wikidata pour tout nom absent des données intégrées */
+const FICHES=new Map(),PENDING=new Set();
+try{const s=JSON.parse(localStorage.getItem('hub-fiches2')||'{}');for(const [k,v] of Object.entries(s))FICHES.set(k,v)}catch(e){}
+function saveF(){try{localStorage.setItem('hub-fiches2',JSON.stringify(Object.fromEntries([...FICHES].slice(-60))))}catch(e){}}
+const WP='https://fr.wikipedia.org/w/api.php',WD='https://www.wikidata.org/w/api.php';
+const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const nf=n=>Number(n).toLocaleString('fr-FR');
+function aiTile(v){
+  const k=norm(v),f=FICHES.get(k);
+  if(f&&f.found===false)return `<div class="tile player"><div class="who">Aucune fiche trouvée pour « ${esc(v)} ».</div><div class="what">Vérifie l'orthographe ou essaie le nom complet.</div></div>`;
+  if(f)return `<div class="tile player"><span class="badge">Fiche Wikipédia</span>${f.big!==''?`<div class="num">${esc(f.big)}</div>`:''}<div class="who">${esc(f.name)}${f.subtitle?` <span style="opacity:.7;font-weight:500">· ${esc(f.subtitle)}</span>`:''}</div>${f.label?`<div class="what">${esc(f.label)}</div>`:''}<div class="prow">${(f.stats||[]).map(s=>`<span>${esc(s[0])}</span><span>${esc(s[1])}</span>`).join('')}</div>${f.note?`<div class="yrs" style="margin-top:8px;font-size:14px">${esc(f.note)}</div>`:''}${/^https:\/\//.test(f.url||'')?`<div class="yrs"><a href="${esc(f.url)}" target="_blank" rel="noopener">Lire la fiche complète sur Wikipédia</a></div>`:''}</div>`;
+  if(PENDING.has(k))return `<div class="tile player"><div class="who">Recherche de « ${esc(v)} »…</div></div>`;
+  return `<div class="tile player"><div class="who">Toutes les stats de « ${esc(v)} »</div><div class="what">Joueur, équipe, pilote, toutes époques confondues.</div><button type="button" class="aibtn" data-ai="${esc(v)}">Voir la fiche</button></div>`;
+}
+async function fiche(v){
+  const k=norm(v);if(!k||FICHES.has(k)||PENDING.has(k))return;
+  PENDING.add(k);renderResults();
+  try{
+    const s=await getJ(`${WP}?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=1&gsrsearch=${encodeURIComponent(v)}&prop=pageprops|extracts&ppprop=wikibase_item&exintro=1&explaintext=1&exsentences=3`);
+    const pg=s.query&&s.query.pages?Object.values(s.query.pages)[0]:null;
+    if(!pg){FICHES.set(k,{found:false})}
+    else{
+      const f={found:true,name:pg.title,subtitle:'',big:'',label:'',stats:[],note:pg.extract||'',url:'https://fr.wikipedia.org/wiki/'+encodeURIComponent(pg.title.replace(/ /g,'_'))};
+      const q=pg.pageprops&&pg.pageprops.wikibase_item;
+      if(q&&/^Q\d+$/.test(q)){
+        const e=(await getJ(`${WD}?action=wbgetentities&format=json&origin=*&props=claims&ids=${q}`)).entities[q]||{};
+        const C=e.claims||{};
+        const id=c=>c&&c.mainsnak&&c.mainsnak.datavalue&&c.mainsnak.datavalue.value&&c.mainsnak.datavalue.value.id;
+        const qn=(c,p)=>{const x=c.qualifiers&&c.qualifiers[p];return x&&x[0].datavalue?Number(x[0].datavalue.value.amount):null};
+        const qy=(c,p)=>{const x=c.qualifiers&&c.qualifiers[p];return x&&x[0].datavalue&&x[0].datavalue.value.time?x[0].datavalue.value.time.slice(1,5):''};
+        const teams=(C.P54||[]).map(c=>({id:id(c),from:qy(c,'P580'),to:qy(c,'P582'),m:qn(c,'P1350'),g:qn(c,'P1351')})).filter(t=>t.id);
+        const awards=(C.P166||[]).map(id).filter(Boolean);
+        const nat=(C.P27||[]).map(id).filter(Boolean).slice(-1);
+        const bt=C.P569&&C.P569[0].mainsnak.datavalue?C.P569[0].mainsnak.datavalue.value.time:'';
+        const ids=[...new Set([...nat,...teams.map(t=>t.id),...awards])].slice(0,50);
+        const lab={};
+        if(ids.length){const L=(await getJ(`${WD}?action=wbgetentities&format=json&origin=*&props=labels&languages=fr|en&ids=${ids.join('|')}`)).entities||{};for(const [i,x] of Object.entries(L)){const l=x.labels||{};lab[i]=(l.fr||l.en||{}).value||i}}
+        f.subtitle=[nat[0]&&lab[nat[0]],bt?'né(e) en '+bt.slice(1,5):''].filter(Boolean).join(' · ');
+        const G=teams.reduce((a,t)=>a+(t.g||0),0),M=teams.reduce((a,t)=>a+(t.m||0),0);
+        if(G>0){f.big=nf(G);f.label='buts recensés sur Wikidata (clubs + sélection)'+(M?` en ${nf(M)} matchs`:'')}
+        for(const t of teams.slice(0,14)){const per=t.from||t.to?` (${t.from}–${t.to})`:'';f.stats.push([(lab[t.id]||'')+per,t.g!=null||t.m!=null?`${t.g!=null?nf(t.g)+' buts':''}${t.g!=null&&t.m!=null?' · ':''}${t.m!=null?nf(t.m)+' matchs':''}`:'—'])}
+        const ac={};for(const a of awards)ac[a]=(ac[a]||0)+1;
+        const al=Object.entries(ac).sort((a,b)=>b[1]-a[1]).slice(0,10);
+        for(const [a,n] of al)f.stats.push([lab[a]||a,n>1?'× '+n:'✓']);
+        if(G===0&&awards.length){f.big=String(awards.length);f.label='distinctions recensées'}
+      }
+      FICHES.set(k,f);saveF();
+    }
+  }catch(err){$('#fresh').textContent='Fiche indisponible pour le moment (connexion ?). Réessaie.'}
+  PENDING.delete(k);renderResults();
+}
+function hasPlayer(res){return res.some(x=>x.type==='player')}
+function renderResults(){
+  const v=$('#q').value,res=search(v),box=$('#results');
+  if(res===null){box.innerHTML=spotlight().map(tileHTML).join('');return}
+  const ai=(!hasPlayer(res)&&norm(v).length>=3)?aiTile(v.trim()):'';
+  box.innerHTML=ai+res.map(tileHTML).join('')+((!res.length&&!ai)?`<p class="empty">Rien trouvé pour « ${esc(v)} » dans les données intégrées.</p>`:'');
+}
+$('#results').addEventListener('click',e=>{const b=e.target.closest('.aibtn');if(b)fiche(b.dataset.ai)});
+function autoFiche(){const v=$('#q').value.trim();const res=search(v);if(res&&!hasPlayer(res)&&norm(v).length>=3)fiche(v)}
+const CH=['Messi','Pelé','Maradona','Real Madrid','Espagne','Hamilton','Pogačar','PSG','Zidane','Djokovic','Ferrari','Michael Jordan'];
+$('#chips').innerHTML=CH.map(c=>`<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#q').value=b.dataset.q;renderResults();autoFiche()});
+$('#sform').addEventListener('submit',e=>{e.preventDefault();renderResults();autoFiche()});
+let tmr;$('#q').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(renderResults,120)});
+
+/* ---------- direct ---------- */
+function renderLive(){
+  const L=D.live||{};
+  $('#liveAt').textContent=L.updatedAt?'Mis à jour le '+fmtDT(L.updatedAt,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
+  const ms=[...(L.matches||[])].sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  let html='',day='';
+  for(const m of ms){
+    const d=fmtDT(m.start,{weekday:'long',day:'numeric',month:'long'});
+    if(d!==day){day=d;html+=`<div class="day">${esc(d)} · ${esc(m.comp)}</div>`}
+    const done=m.status==='final'||m.status==='live';
+    html+=`<div class="match"><span class="t">${esc(m.home)}</span><span class="score ${done?'':'soon'}">${done?esc(m.hs)+' – '+esc(m.as)+(m.status==='live'?' ●':''):esc(fmtDT(m.start,{hour:'2-digit',minute:'2-digit'}))}</span><span class="t">${esc(m.away)}</span></div>`;
+  }
+  $('#matches').innerHTML=html||'<p class="mute">Aucun match à afficher.</p>';
+  const names=Object.keys(L.standings||{});
+  if(!names.includes(league))league=names[0];
+  $('#ltabs').innerHTML=names.map(n=>`<button type="button" aria-pressed="${n===league}" data-l="${esc(n)}">${esc(n)}</button>`).join('');
+  const rows=(L.standings||{})[league]||[];
+  $('#table').innerHTML=`<thead><tr><th class="n">#</th><th>Équipe</th><th class="n">J</th><th class="n">V</th><th class="n">N</th><th class="n">D</th><th class="n">Pts</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<1?'hl':''}"><td class="n">${i+1}</td><td>${esc(r[0])}</td><td class="n">${esc((+r[2])+(+r[3])+(+r[4]))}</td><td class="n">${esc(r[2])}</td><td class="n">${esc(r[3])}</td><td class="n">${esc(r[4])}</td><td class="n"><b>${esc(r[1])}</b></td></tr>`).join('')}</tbody>`;
+}
+$('#ltabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;league=b.dataset.l;renderLive()});
+
+/* ---------- joueurs ---------- */
+function renderPlayers(){
+  $('#plAt').textContent=D.playersAt?'Compteurs mis à jour le '+fmtDT(D.playersAt,{day:'numeric',month:'long'}):'';
+  $('#players').innerHTML=D.players.map(p=>`<article class="card pl"><div class="meta">${esc(p.country)} · ${esc(p.club)}</div><h3>${esc(p.name)}</h3><div class="num">${esc(p.big)}</div><div class="meta">${esc(p.label)} — ${esc(p.asOf)}</div><dl>${(p.stats||[]).map(s=>`<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join('')}</dl>${p.note?`<p class="note">${esc(p.note)}</p>`:''}</article>`).join('');
+}
+
+/* ---------- palmarès ---------- */
+function bars(items,unit){const max=Math.max(1,...items.map(i=>i.n));return `<div class="bars">${items.map(i=>`<div class="brow"><span class="nm" title="${esc(i.name)}">${esc(i.name)}</span><span class="tr"><i style="width:${(i.n/max*100).toFixed(1)}%"></i></span><b>${esc(i.n)}</b></div>`).join('')}</div>`}
+function listCard(k){
+  const L=D.lists[k];if(!L)return '';
+  const rows=[...L.rows].sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+  const r0=rows[0];
+  const top=(L.count&&L.count.length)?bars(counts(L,L.count[0]).slice(0,7)):'';
+  const hasC=L.cols[2]&&rows.some(r=>r[2]);
+  return `<article class="card"><h3>${esc(L.title)}</h3><p class="last">Dernier : <strong>${esc(r0[0])} — ${esc(r0[1])}</strong>${r0[2]?' · '+esc(r0[2]):''}</p>${top}
+  <details><summary>Voir les ${rows.length} éditions</summary><div class="scroll"><table><thead><tr><th>${esc(L.cols[0])}</th><th>${esc(L.cols[1])}</th>${hasC?`<th>${esc(L.cols[2])}</th>`:''}</tr></thead><tbody>${rows.map(r=>`<tr><td class="n" style="text-align:left">${esc(r[0])}</td><td>${esc(r[1])}</td>${hasC?`<td>${esc(r[2])}</td>`:''}</tr>`).join('')}</tbody></table></div></details></article>`;
+}
+function tallyCard(k){
+  const T=D.tallies[k];if(!T)return '';
+  return `<article class="card"><h3>${esc(T.title)}</h3>${bars(T.rows.slice(0,8).map(r=>({name:r[0],n:r[1]})))}<p class="last">Dernier titre : ${T.rows.slice(0,8).map(r=>`${esc(r[0])} ${esc(r[2])}`).join(' · ')}</p>${T.note?`<p class="note">${esc(T.note)}</p>`:''}</article>`;
+}
+function renderPal(){
+  const g={foot:['L:ucl','L:wc','L:euro','L:ballon','T:copa','T:can','T:pl','T:liga','T:seriea','T:bundes','T:l1'],f1:['L:f1','L:f1c'],velo:['L:tour'],tennis:['T:slamM','T:slamW','L:slams'],autres:['T:nbaT','L:nba','T:sbT','L:sb','L:rugby']};
+  for(const [id,ks] of Object.entries(g))$('#pal-'+id).innerHTML=ks.map(k=>k[0]==='L'?listCard(k.slice(2)):tallyCard(k.slice(2))).join('');
+}
+
+function renderAll(){
+  const at=(D.live&&D.live.updatedAt)||D.updatedAt;
+  $('#fresh').textContent='Données à jour au '+fmtDT(at,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' · actualisation automatique chaque matin';
+  renderResults();renderLive();renderPlayers();renderPal();
+}
+
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{BASE=j;merge()}).catch(()=>{$('#fresh').textContent='Impossible de charger les données. Recharge la page.'});
+
+/* ---------- appli installable ---------- */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').style.display='inline-block'});
+$('#install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#install').style.display='none'});
+}
+</script>
+</body>
+</html>
